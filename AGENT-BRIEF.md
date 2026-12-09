@@ -37,6 +37,7 @@
 | Откуда раздаётся | GitHub Pages, репозиторий `werstrax/steppe-steel`, **ветка `gh-pages`** (только собранный сайт). Ветка `main` — исходники |
 | Превью для показа | https://werstrax.github.io/steppesteel-preview/ — репозиторий `werstrax/steppesteel-preview` (noindex) |
 | Вариант «строго по макету» (архив) | https://werstrax.github.io/steppesteel-tz/ — `VARIANT=tz`, не развивается |
+| Августовская версия с анимациями (архив) | https://werstrax.github.io/steppesteel-preview/avgust/ — сборка коммита `05ac235` (11–28.08: ИИ-видео в первом экране, бегущая строка, прорисовка чертежей, свой курсор), noindex, номер заменён на новый. Выложена 10.12 «просто показать» по просьбе Рамазана; на боевой сайт не переносить без его слова (там ИИ-видео и решётчатые каркасы, которые запрещены) |
 | Исходники | `C:\Users\Flockyman\Desktop\stepee steel site` (git, remote `werstrax/steppe-steel`) |
 | Архив для хостинга в РК | `C:\Users\Flockyman\Desktop\steppesteel-site-hosting-2026-09-28.zip` (≈ 43 МБ, пересобрать перед заливкой) |
 
@@ -293,6 +294,10 @@ PREVIEW=1 SITE_URL=https://werstrax.github.io/steppesteel-preview BASE_PATH=step
   презентация зернохранилища на реальных фото, видео-петля в первом экране.
 - 28.09 фото объектов от завода; **запуск на steppesteel.kz**; выявлен риск KazNIC.
 - 29.09 фото карточек «Проектировщикам»/«Дилерам» (Pexels).
+- 09.12 новый номер для звонков и WhatsApp **+7 775 991 21 04** (был +7 776 603 17 66):
+  `site.json → contacts`, `site.js → WA_PHONE`, тесты, заглушка и три PDF (тексты и QR;
+  в презентации зернохранилища номер перерисован на слайде 12 скриптом пересборки).
+- 10.12 августовская версия выложена для просмотра: `steppesteel-preview/avgust/`.
 
 Подробности решений — `git log`, `docs/panel-review-2026-09-11.md`,
 `docs/design-pass-2026-09-13.md` (не внедрялся), `docs/video-grain-walkthrough-2026-09-13.md`.
