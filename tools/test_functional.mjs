@@ -139,7 +139,7 @@ async function main() {
     })()`);
     const waMsg = decodeURIComponent(form1.waUrl || '');
     (form1.preselect === 'zernohranilishcha' && form1.tonsInComment && form1.nameInvalid
-      && /wa\.me\/77766031766/.test(form1.waUrl) && /Зернохранилища/.test(waMsg)
+      && /wa\.me\/77759912104/.test(form1.waUrl) && /Зернохранилища/.test(waMsg)
       && /24 × 60 × 6/.test(waMsg) && /4000/.test(waMsg) && form1.statusShown)
       ? ok('форма расчёта: предвыбор + валидация + WhatsApp-сообщение')
       : fail('форма расчёта', JSON.stringify(form1).slice(0, 220));
@@ -331,7 +331,7 @@ async function main() {
       f.querySelector('button[type="submit"]').click();
       return { wa: window.__waUrl || '' };
     })()`);
-    (/wa\.me\/77766031766/.test(pf.wa) && /партн/i.test(decodeURIComponent(pf.wa)))
+    (/wa\.me\/77759912104/.test(pf.wa) && /партн/i.test(decodeURIComponent(pf.wa)))
       ? ok('партнёрская форма → WhatsApp')
       : fail('партнёрская форма', (pf.wa || 'null').slice(0, 120));
 

@@ -17,7 +17,7 @@
 ### Контакты (подтверждены заказчиком, июль 2026)
 | Факт | Источник |
 |---|---|
-| Телефон **+7 776 603 17 66**, WhatsApp wa.me/77766031766 (канал 24/7) | `site.json → contacts` |
+| Телефон **+7 775 991 21 04**, WhatsApp wa.me/77759912104 (канал 24/7). С 09.12.2026 по просьбе Рамазана; до этого +7 776 603 17 66 | `site.json → contacts` |
 | Email **steppe.steel@gmail.com** | `site.json → contacts` (в презентации есть второй — см. раздел 2) |
 | Instagram **@lstk.factory** (instagram.com/lstk.factory) — там реальные фото монтажа | `site.json → contacts`, galleryNote в `products.json`/`services.json` |
 | Адрес: **с. Троебратское, Узункольский район, Костанайская область, Казахстан**; трасса Костанай — Петропавловск, ж/д ст. Пресногорьковская | `site.json → contacts.address` |

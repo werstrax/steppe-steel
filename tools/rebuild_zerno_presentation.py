@@ -3,15 +3,18 @@
 Презентация «Ангар для хранения зерна нового поколения» (clean_zerno (4).pdf, 12 слайдов):
 слайды — сплошные картинки 2560×1440 с впечатанным текстом. Рендеры зданий заменяются
 реальными кадрами съёмки с дрона 24.09.2026; текст, иконки и схемы остаются как есть.
+На слайде 12 впечатанный старый номер заменяется актуальным (см. PHONE_*).
 Координаты — в пикселях слайда 2560×1440.
+Куда писать результат, можно задать переменной окружения ZERNO_OUT_PDF (по умолчанию — рядом со скриптом).
 """
 import glob, os
 import fitz
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC_PDF = r"C:\Users\Flockyman\Downloads\clean_zerno (4).pdf"
-OUT_PDF = os.path.join(HERE, "steppe-steel-zernohranilishcha.pdf")
+OUT_PDF = os.environ.get("ZERNO_OUT_PDF") or os.path.join(HERE, "steppe-steel-zernohranilishcha.pdf")
 DRONE = sorted(glob.glob(r"C:/Users/Flockyman/Desktop/stepee steel site/src/assets/img/raw/drone-2026-09-24/foto/*.JPG"))
 ORANGE = (240, 122, 30)
 FONT = ImageFont.truetype(r"C:\Windows\Fonts\seguisb.ttf", 30)
@@ -152,10 +155,114 @@ def s11(s):  # «Продумано до миллиметра»: коллаж р
     panel(s, (1560, 780, 2460, 1360), 37, ax=0.5, ay=0.5, border=ORANGE, caption="Зерно под фермами · 2026")
 
 
-def s12(s):  # «Почему это выгоднее»: синий рендер слева → готовое хранилище с дрона
+# --- Номер на слайде 12 («Контакты:» справа внизу) ---------------------------------------------
+# В исходнике впечатан старый номер «+7 776 603 1766» (конец последней цифры был под серой плашкой,
+# которой закрыт водяной знак). Актуальный номер для звонков и WhatsApp — PHONE_NEW.
+# Шрифт подобран по глифам оригинала: Inter (шрифт сайта) ~wght 720, сжатие по ширине 0.90, размытие 1.5 px;
+# высота цифр, левый край «+» и низ «7» — как у старого номера; просвет между группами ~25 px, как в оригинале.
+PHONE_NEW = "+7 775 991 21 04"
+PHONE_FONT = os.path.join(HERE, "..", "src", "assets", "fonts", "inter-latin.woff2")
+PHONE_X, PHONE_BASE, PHONE_CAP = 1787, 1394, 63  # левый край «+», низ «7», высота «7» (px, порог 50 %)
+PHONE_INK = (22, 24, 40)                         # тёмно-синий цвет цифр оригинала
+PHONE_WGHT, PHONE_HSCALE, PHONE_BLUR = 720, 0.90, 1.5
+PHONE_SPACE_GAP = 23                             # просвет между группами до размытия (после — ~25 px)
+PHONE_ERASE = [(1776, 1312, 2446, 1404),         # старый номер вместе с JPEG-ореолом над цифрами
+               (2326, 1360, 2560, 1427)]         # серая плашка с ореолом: иначе перекрыла бы «04»
+PHONE_RING = [(1745, 1300, 2560, 1308), (1745, 1308, 1773, 1427), (1745, 1420, 2322, 1427), (2450, 1328, 2560, 1356)]
+SS = 4                                           # суперсэмплинг при отрисовке цифр
+
+
+def _phone_font(size):
+    f = ImageFont.truetype(PHONE_FONT, size)
+    f.set_variation_by_axes([PHONE_WGHT])
+    return f
+
+
+def _phone_glyphs(text):
+    """Глифы ×SS (сжатые по ширине) с позициями: внутри группы — шаг шрифта, между группами — PHONE_SPACE_GAP."""
+    lo, hi = 40 * SS, 140 * SS          # кегль, при котором высота «7» = PHONE_CAP
+    for _ in range(24):
+        m = (lo + hi) / 2
+        t, b = _phone_font(m).getbbox("7", anchor="ls")[1::2]
+        lo, hi = (m, hi) if (b - t) / SS < PHONE_CAP else (lo, m)
+    f = _phone_font(hi)
+    w, h, base = int(f.size * 1.4), int(f.size * 1.6), int(f.size * 1.2)
+    items, ink_right, pen, after_space = [], None, 0.0, False
+    for ch in text:
+        if ch == " ":
+            after_space = True
+            continue
+        im = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(im).text((0, base), ch, font=f, fill=255, anchor="ls")
+        im = im.resize((round(w * PHONE_HSCALE), h), Image.LANCZOS)
+        l, _, r, _ = im.getbbox()
+        ox = -l if ink_right is None else ink_right + PHONE_SPACE_GAP * SS - l if after_space else pen
+        items.append((im, ox))
+        ink_right, pen, after_space = ox + r, ox + f.getlength(ch) * PHONE_HSCALE, False
+    return items, ink_right
+
+
+def phone_coverage(text):
+    """Маска покрытия строки (0..1) в масштабе слайда + сдвиг, совмещающий её с местом старого номера."""
+    items, right = _phone_glyphs(text)
+    pad = 8 * SS
+    W = ((int(right) + 2 * pad) // SS + 1) * SS
+    H = (items[0][0].height // SS) * SS
+    canvas = Image.new("L", (W, H), 0)
+    for im, ox in items:
+        layer = Image.new("L", (W, H), 0)
+        layer.paste(im, (int(round(ox)) + pad, 0))
+        canvas = ImageChops.lighter(canvas, layer)
+    small = canvas.crop((0, 0, W, H)).resize((W // SS, H // SS), Image.BOX).filter(ImageFilter.GaussianBlur(PHONE_BLUR))
+    c = np.asarray(small).astype(float) / 255
+    on = c >= 0.5
+    cols = np.where(on.any(0))[0]
+    gaps = np.where(np.diff(cols) > 15)[0]
+    g1 = cols[: gaps[0] + 1] if len(gaps) else cols          # первая группа «+7»: по ней — низ «7»
+    rows = np.where(on[:, g1.min():g1.max() + 1].any(1))[0]
+    return c, PHONE_X - int(cols.min()), PHONE_BASE - int(rows.max())
+
+
+def replace_phone(s, text=PHONE_NEW):
+    W, H = s.size
+    a = np.asarray(s).astype(float)
+    # 1) фон: плоскость по чистому кольцу вокруг номера (фон почти ровный, ~243) + лёгкий шум
+    pts, vals = [], []
+    for x0, y0, x1, y1 in PHONE_RING:
+        sub = a[y0:y1, x0:x1]
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        ok = sub.mean(2) >= 236
+        pts.append(np.stack([np.ones(ok.sum()), xx[ok], yy[ok]], 1))
+        vals.append(sub[ok])
+    coef = np.linalg.lstsq(np.concatenate(pts), np.concatenate(vals), rcond=None)[0]
+    m = Image.new("L", s.size, 0)
+    for x0, y0, x1, y1 in PHONE_ERASE:
+        ImageDraw.Draw(m).rectangle((x0, y0, x1 - 1, y1 - 1), fill=255)
+    mk = np.asarray(m.filter(ImageFilter.GaussianBlur(1.5))).astype(float)[..., None] / 255
+    Y0, X0 = 1290, 1740                                       # всё, что меняется, лежит правее/ниже
+    yy, xx = np.mgrid[Y0:H, X0:W]
+    plane = coef[0] + xx[..., None] * coef[1] + yy[..., None] * coef[2]
+    plane += np.random.default_rng(1766).normal(0, 0.6, (H - Y0, W - X0))[..., None]
+    out = a.copy()
+    out[Y0:, X0:] = a[Y0:, X0:] * (1 - mk[Y0:, X0:]) + plane * mk[Y0:, X0:]
+    # 2) новый номер
+    c, ox, oy = phone_coverage(text)
+    h, w = c.shape
+    reg = out[oy:oy + h, ox:ox + w]
+    reg[:] = reg * (1 - c[..., None]) + np.array(PHONE_INK, float) * c[..., None]
+    res = Image.fromarray(np.clip(out + 0.5, 0, 255).astype("uint8"))
+    # лёгкая «резкость» с ореолом, как у впечатанного текста оригинала
+    box = (PHONE_ERASE[0][0], PHONE_ERASE[0][1], min(W, ox + w + 4), PHONE_ERASE[0][3] + 2)
+    res.paste(res.crop(box).filter(ImageFilter.UnsharpMask(radius=2, percent=35, threshold=0)), box[:2])
+    x0, y0 = min(X0, ox), min(Y0, oy)
+    s.paste(res.crop((x0, y0, W, H)), (x0, y0))
+
+
+def s12(s):  # «Почему это выгоднее»: синий рендер слева → готовое хранилище с дрона; актуальный номер
     c = bg_color(s, (0, 250, 1470, 1400))
     fill(s, (0, 250, 1470, 1400), c)
     panel(s, (60, 300, 1400, 1340), 33, ax=0.55, ay=0.5)
+    replace_phone(s)
 
 
 EDITS = {1: s01, 6: s06, 8: s08, 10: s10, 11: s11, 12: s12}
@@ -170,7 +277,7 @@ for pno, page in enumerate(src, start=1):
     slide = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
     if pno in EDITS:
         EDITS[pno](slide)
-    jpg = os.path.join(HERE, f"new-s{pno:02d}.jpg")
+    jpg = os.path.join(os.path.dirname(OUT_PDF), f"new-s{pno:02d}.jpg")
     slide.save(jpg, quality=88, optimize=True, progressive=True)
     p = out.new_page(width=page.rect.width, height=page.rect.height)
     p.insert_image(p.rect, filename=jpg)
