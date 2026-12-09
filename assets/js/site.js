@@ -337,7 +337,7 @@
      Без бэкенда заявка уходит через WhatsApp: собираем текст, открываем чат.
      Если задан forms.endpoint — шлём POST multipart (файл уходит на сервер). */
 
-  var WA_PHONE = '77766031766';
+  var WA_PHONE = '77759912104';
 
   function fieldVal(form, name) {
     var el = form.elements[name];
